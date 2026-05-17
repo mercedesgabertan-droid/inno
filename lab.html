@@ -1,0 +1,1747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Innovations in Science Laboratories</title>
+<style>
+/* ============================================================
+   CSS VARIABLES & RESET
+   ============================================================ */
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:ital,wght@0,300;0,400;0,600;1,300&family=Share+Tech+Mono&display=swap');
+
+:root {
+  --bg-deep:       #020b18;
+  --bg-panel:      #061525;
+  --bg-glass:      rgba(6,30,60,0.55);
+  --accent-blue:   #00d4ff;
+  --accent-green:  #00ff9d;
+  --accent-purple: #a855f7;
+  --accent-amber:  #f59e0b;
+  --text-primary:  #e2f0ff;
+  --text-dim:      #7ea8c9;
+  --border-glow:   rgba(0,212,255,0.35);
+  --font-display:  'Orbitron', monospace;
+  --font-body:     'Exo 2', sans-serif;
+  --font-mono:     'Share Tech Mono', monospace;
+  --slide-w:       100%;
+  --slide-h:       100%;
+  --transition:    0.55s cubic-bezier(0.77,0,0.175,1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg-deep); color: var(--text-primary); font-family: var(--font-body); }
+
+/* ============================================================
+   PARTICLE CANVAS
+   ============================================================ */
+#particle-canvas {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+}
+
+/* ============================================================
+   APP SHELL
+   ============================================================ */
+#app {
+  position: relative; z-index: 1; display: flex; width: 100%; height: 100%;
+}
+
+/* ============================================================
+   SIDEBAR
+   ============================================================ */
+#sidebar {
+  width: 240px; min-width: 240px; height: 100%; background: rgba(2,11,24,0.92);
+  border-right: 1px solid var(--border-glow); display: flex; flex-direction: column;
+  transition: width 0.3s ease; overflow: hidden; z-index: 10;
+}
+#sidebar.collapsed { width: 0; min-width: 0; border-right: none; }
+
+#sidebar-header {
+  padding: 16px 14px 12px; border-bottom: 1px solid var(--border-glow);
+  font-family: var(--font-display); font-size: 0.62rem; letter-spacing: 0.18em;
+  color: var(--accent-blue); text-transform: uppercase;
+}
+#sidebar-search {
+  margin: 10px 10px 0; padding: 7px 10px; background: rgba(0,212,255,0.07);
+  border: 1px solid var(--border-glow); border-radius: 6px; color: var(--text-primary);
+  font-family: var(--font-body); font-size: 0.78rem; width: calc(100% - 20px);
+  outline: none;
+}
+#sidebar-search::placeholder { color: var(--text-dim); }
+
+#slide-list {
+  flex: 1; overflow-y: auto; padding: 8px 0;
+  scrollbar-width: thin; scrollbar-color: var(--accent-blue) transparent;
+}
+.slide-thumb {
+  display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+  cursor: pointer; border-left: 3px solid transparent;
+  transition: all 0.2s; font-size: 0.78rem; color: var(--text-dim);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.slide-thumb:hover { background: rgba(0,212,255,0.07); color: var(--text-primary); }
+.slide-thumb.active { border-left-color: var(--accent-blue); background: rgba(0,212,255,0.12); color: var(--accent-blue); }
+.slide-num { font-family: var(--font-mono); font-size: 0.68rem; color: var(--accent-green); min-width: 22px; }
+.slide-section-label {
+  font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--accent-purple); padding: 12px 12px 4px;
+}
+
+/* ============================================================
+   MAIN STAGE
+   ============================================================ */
+#main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+/* ============================================================
+   TOP BAR
+   ============================================================ */
+#topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 16px; height: 50px; background: rgba(2,11,24,0.88);
+  border-bottom: 1px solid var(--border-glow); flex-shrink: 0; gap: 10px;
+}
+#btn-sidebar { background: none; border: 1px solid var(--border-glow); color: var(--accent-blue); border-radius: 6px; padding: 5px 9px; cursor: pointer; font-size: 1rem; }
+#progress-bar-wrap { flex: 1; height: 4px; background: rgba(0,212,255,0.1); border-radius: 2px; }
+#progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent-blue), var(--accent-green)); border-radius: 2px; transition: width 0.4s ease; }
+#slide-counter { font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-dim); white-space: nowrap; }
+.top-btn {
+  background: none; border: 1px solid var(--border-glow); color: var(--accent-blue);
+  border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 0.7rem;
+  font-family: var(--font-mono); transition: all 0.2s; white-space: nowrap;
+}
+.top-btn:hover { background: rgba(0,212,255,0.12); border-color: var(--accent-blue); }
+
+/* ============================================================
+   SLIDE STAGE
+   ============================================================ */
+#stage {
+  flex: 1; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center;
+}
+
+.slide {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  padding: clamp(28px,4vw,60px) clamp(24px,5vw,80px);
+  opacity: 0; transform: translateX(60px); pointer-events: none;
+  transition: opacity var(--transition), transform var(--transition);
+  overflow: hidden;
+}
+.slide.active { opacity: 1; transform: translateX(0); pointer-events: auto; }
+.slide.exit-left { opacity: 0; transform: translateX(-60px); }
+
+/* ============================================================
+   SLIDE DECORATIONS
+   ============================================================ */
+.slide::before {
+  content: ''; position: absolute; top: -80px; right: -80px;
+  width: 320px; height: 320px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(0,212,255,0.06) 0%, transparent 70%);
+  pointer-events: none;
+}
+.slide::after {
+  content: ''; position: absolute; bottom: -60px; left: -60px;
+  width: 240px; height: 240px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(168,85,247,0.05) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* ============================================================
+   SLIDE COMPONENTS
+   ============================================================ */
+.slide-tag {
+  font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--accent-green); margin-bottom: 12px;
+  display: flex; align-items: center; gap: 8px;
+}
+.slide-tag::before { content: '▸'; color: var(--accent-blue); }
+
+.slide-title {
+  font-family: var(--font-display); font-size: clamp(1.3rem,3vw,2.4rem);
+  font-weight: 700; line-height: 1.15; margin-bottom: 10px;
+  background: linear-gradient(135deg, var(--text-primary) 40%, var(--accent-blue));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.slide-title.large {
+  font-size: clamp(1.6rem,4vw,3rem);
+  background: linear-gradient(135deg, #fff 30%, var(--accent-blue) 60%, var(--accent-green));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.slide-subtitle {
+  font-size: clamp(0.9rem,1.8vw,1.15rem); color: var(--text-dim); font-style: italic;
+  margin-bottom: 6px;
+}
+.slide-divider {
+  width: 80px; height: 2px; background: linear-gradient(90deg, var(--accent-blue), var(--accent-green));
+  border-radius: 2px; margin: 14px 0;
+}
+.slide-body { flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border-glow) transparent; }
+
+/* Bullet lists */
+.bullet-list { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.bullet-list li {
+  display: flex; align-items: flex-start; gap: 12px;
+  font-size: clamp(0.82rem,1.4vw,1rem); color: var(--text-primary); line-height: 1.55;
+}
+.bullet-list li::before {
+  content: '◆'; color: var(--accent-blue); font-size: 0.55rem; margin-top: 5px; flex-shrink: 0;
+}
+.bullet-list li strong { color: var(--accent-green); font-weight: 600; }
+
+/* Cards grid */
+.cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap: 14px; margin-top: 14px; }
+.card {
+  background: var(--bg-glass); border: 1px solid var(--border-glow); border-radius: 12px;
+  padding: 16px 14px; backdrop-filter: blur(8px); transition: all 0.25s;
+  cursor: default;
+}
+.card:hover { border-color: var(--accent-blue); transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,212,255,0.15); }
+.card-icon { font-size: 1.8rem; margin-bottom: 8px; }
+.card-title { font-family: var(--font-display); font-size: 0.72rem; color: var(--accent-blue); margin-bottom: 6px; letter-spacing: 0.05em; }
+.card-body { font-size: 0.8rem; color: var(--text-dim); line-height: 1.5; }
+
+/* Two-column layout */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 10px; }
+@media (max-width: 700px) { .two-col { grid-template-columns: 1fr; } }
+
+/* Highlight box */
+.highlight-box {
+  background: rgba(0,212,255,0.07); border-left: 3px solid var(--accent-blue);
+  border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 12px 0;
+  font-size: 0.88rem; line-height: 1.6; color: var(--text-primary);
+}
+.highlight-box.green { background: rgba(0,255,157,0.07); border-left-color: var(--accent-green); }
+.highlight-box.purple { background: rgba(168,85,247,0.07); border-left-color: var(--accent-purple); }
+.highlight-box.amber { background: rgba(245,158,11,0.07); border-left-color: var(--accent-amber); }
+
+/* Table */
+.sci-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 12px; }
+.sci-table th { background: rgba(0,212,255,0.12); color: var(--accent-blue); font-family: var(--font-mono); padding: 10px 12px; text-align: left; font-size: 0.72rem; letter-spacing: 0.1em; border-bottom: 1px solid var(--border-glow); }
+.sci-table td { padding: 9px 12px; border-bottom: 1px solid rgba(0,212,255,0.08); color: var(--text-primary); vertical-align: top; line-height: 1.5; }
+.sci-table tr:hover td { background: rgba(0,212,255,0.04); }
+.sci-table .dot-blue { color: var(--accent-blue); }
+.sci-table .dot-green { color: var(--accent-green); }
+.sci-table .dot-purple { color: var(--accent-purple); }
+
+/* Title slide specifics */
+.title-meta { display: flex; flex-direction: column; gap: 8px; margin-top: 20px; }
+.meta-field {
+  display: flex; align-items: center; gap: 10px;
+  border-bottom: 1px solid var(--border-glow); padding-bottom: 6px;
+}
+.meta-label { font-family: var(--font-mono); font-size: 0.65rem; color: var(--accent-green); min-width: 130px; letter-spacing: 0.1em; text-transform: uppercase; }
+.meta-val { font-size: 0.9rem; color: var(--text-dim); cursor: pointer; flex: 1; }
+.meta-val:focus { outline: 1px dashed var(--accent-blue); border-radius: 3px; color: var(--text-primary); }
+
+/* Reference list */
+.ref-list { list-style: none; display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+.ref-list li { font-size: 0.8rem; color: var(--text-dim); line-height: 1.6; padding-left: 20px; position: relative; }
+.ref-list li::before { content: '[' attr(data-n) ']'; position: absolute; left: 0; color: var(--accent-blue); font-family: var(--font-mono); font-size: 0.7rem; }
+.ref-list a { color: var(--accent-blue); text-decoration: none; }
+.ref-list a:hover { text-decoration: underline; color: var(--accent-green); }
+
+/* Reflection cards */
+.reflect-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap: 14px; margin-top: 14px; }
+.reflect-card {
+  background: var(--bg-glass); border: 1px solid var(--border-glow); border-radius: 12px; padding: 18px;
+  cursor: pointer; transition: all 0.25s; position: relative; overflow: hidden;
+}
+.reflect-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--accent-blue), var(--accent-green));
+}
+.reflect-card:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(0,212,255,0.12); }
+.reflect-q { font-size: 0.88rem; color: var(--text-primary); line-height: 1.55; margin-bottom: 10px; }
+.reflect-hint { font-size: 0.72rem; color: var(--accent-purple); font-style: italic; }
+
+/* Timeline */
+.timeline { position: relative; padding-left: 30px; margin-top: 12px; }
+.timeline::before { content: ''; position: absolute; left: 8px; top: 0; bottom: 0; width: 2px; background: linear-gradient(180deg, var(--accent-blue), var(--accent-purple)); }
+.tl-item { position: relative; margin-bottom: 18px; }
+.tl-item::before { content: ''; position: absolute; left: -26px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent-blue); border: 2px solid var(--bg-deep); box-shadow: 0 0 8px var(--accent-blue); }
+.tl-year { font-family: var(--font-mono); font-size: 0.7rem; color: var(--accent-green); margin-bottom: 3px; }
+.tl-text { font-size: 0.85rem; color: var(--text-primary); line-height: 1.5; }
+
+/* AI comparison */
+.ai-row { display: grid; grid-template-columns: 140px 1fr; gap: 14px; align-items: start; margin-bottom: 12px; }
+.ai-label { font-family: var(--font-mono); font-size: 0.72rem; color: var(--accent-purple); padding: 6px 10px; background: rgba(168,85,247,0.1); border-radius: 6px; text-align: center; }
+.ai-desc { font-size: 0.85rem; color: var(--text-primary); line-height: 1.55; }
+
+/* Section banner */
+.section-banner {
+  display: flex; align-items: center; justify-content: center; flex-direction: column;
+  text-align: center; height: 100%; gap: 16px; padding: 40px;
+}
+.section-icon { font-size: 5rem; filter: drop-shadow(0 0 20px var(--accent-blue)); animation: pulse 2.5s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.06)} }
+
+/* Bottom nav bar */
+#nav-bar {
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  padding: 10px 20px; background: rgba(2,11,24,0.88); border-top: 1px solid var(--border-glow); flex-shrink: 0;
+}
+.nav-btn {
+  background: none; border: 1px solid var(--border-glow); color: var(--accent-blue);
+  border-radius: 8px; padding: 8px 22px; cursor: pointer; font-family: var(--font-mono);
+  font-size: 0.78rem; letter-spacing: 0.08em; transition: all 0.2s;
+}
+.nav-btn:hover:not(:disabled) { background: rgba(0,212,255,0.12); transform: translateY(-1px); }
+.nav-btn:disabled { opacity: 0.3; cursor: default; }
+.nav-btn.primary { background: linear-gradient(135deg, rgba(0,212,255,0.15), rgba(0,255,157,0.1)); border-color: var(--accent-blue); }
+
+/* Speaker notes */
+#notes-panel {
+  height: 0; overflow: hidden; transition: height 0.3s ease;
+  background: rgba(2,11,24,0.95); border-top: 1px solid var(--border-glow);
+}
+#notes-panel.open { height: 120px; }
+#notes-content { padding: 12px 20px; font-size: 0.82rem; color: var(--text-dim); font-style: italic; line-height: 1.6; }
+
+/* Fullscreen overlay label */
+#fs-label {
+  position: fixed; top: 12px; right: 12px; font-family: var(--font-mono);
+  font-size: 0.65rem; color: var(--accent-blue); opacity: 0.4; pointer-events: none; z-index: 999;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  #sidebar { display: none; }
+  #sidebar.mobile-open { display: flex; position: fixed; z-index: 100; height: 100%; }
+  .cards-grid { grid-template-columns: 1fr 1fr; }
+  .two-col { grid-template-columns: 1fr; }
+  .nav-btn { padding: 7px 14px; font-size: 0.7rem; }
+}
+
+/* Glow text */
+.glow { text-shadow: 0 0 16px var(--accent-blue), 0 0 32px rgba(0,212,255,0.4); }
+.glow-green { color: var(--accent-green); text-shadow: 0 0 12px var(--accent-green); }
+
+/* Chip badges */
+.chip { display: inline-block; background: rgba(0,212,255,0.1); border: 1px solid var(--border-glow); border-radius: 20px; padding: 3px 10px; font-size: 0.7rem; color: var(--accent-blue); font-family: var(--font-mono); margin: 3px; }
+.chip.green { background: rgba(0,255,157,0.1); border-color: rgba(0,255,157,0.3); color: var(--accent-green); }
+.chip.purple { background: rgba(168,85,247,0.1); border-color: rgba(168,85,247,0.3); color: var(--accent-purple); }
+.chip.amber { background: rgba(245,158,11,0.1); border-color: rgba(245,158,11,0.3); color: var(--accent-amber); }
+
+.chips-row { display: flex; flex-wrap: wrap; margin: 10px 0; }
+
+/* Loading animation for slide entrance */
+@keyframes slideIn { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
+.slide.active .slide-title,
+.slide.active .bullet-list li,
+.slide.active .card {
+  animation: slideIn 0.45s ease forwards;
+}
+.slide.active .bullet-list li:nth-child(1){animation-delay:0.05s}
+.slide.active .bullet-list li:nth-child(2){animation-delay:0.1s}
+.slide.active .bullet-list li:nth-child(3){animation-delay:0.15s}
+.slide.active .bullet-list li:nth-child(4){animation-delay:0.2s}
+.slide.active .bullet-list li:nth-child(5){animation-delay:0.25s}
+.slide.active .bullet-list li:nth-child(6){animation-delay:0.3s}
+.slide.active .card:nth-child(1){animation-delay:0.08s}
+.slide.active .card:nth-child(2){animation-delay:0.16s}
+.slide.active .card:nth-child(3){animation-delay:0.24s}
+.slide.active .card:nth-child(4){animation-delay:0.32s}
+.slide.active .card:nth-child(5){animation-delay:0.4s}
+.slide.active .card:nth-child(6){animation-delay:0.48s}
+</style>
+</head>
+<body>
+
+<canvas id="particle-canvas"></canvas>
+<div id="fs-label">PRESS F FOR FULLSCREEN</div>
+
+<div id="app">
+  <!-- SIDEBAR -->
+  <nav id="sidebar">
+    <div id="sidebar-header">📡 Slide Navigator</div>
+    <input id="sidebar-search" type="text" placeholder="Search slides…" autocomplete="off">
+    <div id="slide-list"></div>
+  </nav>
+
+  <!-- MAIN -->
+  <div id="main">
+    <!-- TOP BAR -->
+    <div id="topbar">
+      <button id="btn-sidebar" title="Toggle sidebar">☰</button>
+      <div id="progress-bar-wrap"><div id="progress-bar"></div></div>
+      <span id="slide-counter">1 / 35</span>
+      <button class="top-btn" id="btn-notes">📝 Notes</button>
+      <button class="top-btn" id="btn-dark">◑ Theme</button>
+      <button class="top-btn" id="btn-fs">⛶ Full</button>
+    </div>
+
+    <!-- STAGE -->
+    <div id="stage">
+      <!-- slides injected here by JS -->
+    </div>
+
+    <!-- SPEAKER NOTES -->
+    <div id="notes-panel">
+      <div id="notes-content"></div>
+    </div>
+
+    <!-- NAV BAR -->
+    <div id="nav-bar">
+      <button class="nav-btn" id="btn-first" title="First slide">⏮ First</button>
+      <button class="nav-btn" id="btn-prev" title="Previous (←)">← Prev</button>
+      <button class="nav-btn primary" id="btn-next" title="Next (→)">Next →</button>
+      <button class="nav-btn" id="btn-last" title="Last slide">Last ⏭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// =====================================================
+// TEACHER EDITABLE CONTENT AREA
+// =====================================================
+// id="teachereditablepresentation"
+// Teachers: Edit the slides array below to change content.
+// Each slide object has: id, section, title, tag, content (HTML string), notes
+// You can add, remove, or reorder slides freely.
+// =====================================================
+
+const PRESENTATION_CONFIG = {
+  theme: {
+    accentBlue:   '#00d4ff',
+    accentGreen:  '#00ff9d',
+    accentPurple: '#a855f7',
+    accentAmber:  '#f59e0b',
+  },
+  title: 'Innovations in Science Laboratories',
+  school: 'Your Institution Here',
+  presenter: 'Presenter Name',
+  date: new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}),
+};
+
+const slides = [
+  // ─────────────────────────────────────────────────
+  // SLIDE 1 – TITLE
+  // ─────────────────────────────────────────────────
+  {
+    id: 1, section: 'Introduction',
+    title: 'Innovations in Biology, Chemistry, Physics, and Earth Science Laboratories',
+    tag: 'Title Slide',
+    notes: 'Welcome the audience. Introduce yourself and the purpose of this presentation. Encourage participants to take notes or interact with each slide.',
+    content: `
+      <div class="section-banner" style="height:auto;padding:0;text-align:left;align-items:flex-start;">
+        <div class="slide-tag">Title Slide</div>
+        <h1 class="slide-title large">Innovations in Biology, Chemistry, Physics, and Earth Science Laboratories</h1>
+        <div class="slide-divider"></div>
+        <p class="slide-subtitle">Exploring the Frontiers of Modern Scientific Research &amp; Education</p>
+        <div class="title-meta">
+          <div class="meta-field">
+            <span class="meta-label">👤 Presenter</span>
+            <span class="meta-val" contenteditable="true" title="Click to edit">${PRESENTATION_CONFIG.presenter}</span>
+          </div>
+          <div class="meta-field">
+            <span class="meta-label">🏫 Institution</span>
+            <span class="meta-val" contenteditable="true" title="Click to edit">${PRESENTATION_CONFIG.school}</span>
+          </div>
+          <div class="meta-field">
+            <span class="meta-label">📅 Date</span>
+            <span class="meta-val" contenteditable="true" title="Click to edit">${PRESENTATION_CONFIG.date}</span>
+          </div>
+          <div class="meta-field">
+            <span class="meta-label">📚 Subject</span>
+            <span class="meta-val" contenteditable="true" title="Click to edit">Science Technology &amp; Innovation</span>
+          </div>
+        </div>
+        <div class="chips-row" style="margin-top:16px;">
+          <span class="chip">🧬 Biology</span>
+          <span class="chip green">⚗️ Chemistry</span>
+          <span class="chip purple">⚛️ Physics</span>
+          <span class="chip amber">🌍 Earth Science</span>
+        </div>
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 2 – LEARNING OBJECTIVES
+  // ─────────────────────────────────────────────────
+  {
+    id: 2, section: 'Introduction',
+    title: 'Learning Objectives',
+    tag: 'Objectives',
+    notes: 'Read objectives aloud and ask students to predict which innovation they think is most impactful. This sets up prior knowledge activation.',
+    content: `
+      <div class="slide-tag">Learning Objectives</div>
+      <h2 class="slide-title">What Will You Learn?</h2>
+      <div class="slide-divider"></div>
+      <p style="font-size:0.88rem;color:var(--text-dim);margin-bottom:14px;">By the end of this presentation, learners will be able to:</p>
+      <ul class="bullet-list">
+        <li><strong>Identify</strong> modern laboratory innovations across the four major science disciplines</li>
+        <li><strong>Explain</strong> how technological advancements — AI, robotics, and automation — are transforming science laboratories</li>
+        <li><strong>Compare</strong> innovations across Biology, Chemistry, Physics, and Earth Science fields</li>
+        <li><strong>Analyze</strong> the impact of laboratory technologies on education, research efficiency, and global discovery</li>
+        <li><strong>Evaluate</strong> ethical considerations and challenges associated with emerging laboratory technologies</li>
+        <li><strong>Appreciate</strong> the role of interdisciplinary STEM integration in advancing human knowledge</li>
+      </ul>
+      <div class="highlight-box green" style="margin-top:16px;">
+        💡 <strong>Teacher Tip:</strong> These objectives align with higher-order thinking in Bloom's Taxonomy — Identify, Explain, Compare, Analyze, Evaluate.
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 3 – MODERN LABORATORIES INTRO
+  // ─────────────────────────────────────────────────
+  {
+    id: 3, section: 'Introduction',
+    title: 'Introduction to Modern Laboratories',
+    tag: 'Overview',
+    notes: 'Discuss how laboratories have evolved from simple benches and beakers to intelligent, connected research ecosystems. Emphasize the convergence of digital and physical science.',
+    content: `
+      <div class="slide-tag">Introduction</div>
+      <h2 class="slide-title">The 21st Century Smart Laboratory</h2>
+      <div class="slide-divider"></div>
+      <div class="two-col">
+        <div>
+          <ul class="bullet-list">
+            <li><strong>Smart Labs</strong> integrate sensors, data pipelines, and real-time analytics into the research environment</li>
+            <li><strong>AI Integration</strong> accelerates hypothesis generation, data interpretation, and experiment design</li>
+            <li><strong>Robotics &amp; Automation</strong> allow high-throughput experiments with precision impossible for human hands</li>
+            <li><strong>Cloud-Based Systems</strong> enable global collaboration, remote access, and massive dataset storage</li>
+            <li><strong>Digital Twins</strong> create virtual replicas of experiments for simulation before physical testing</li>
+          </ul>
+        </div>
+        <div>
+          <div class="timeline">
+            <div class="tl-item"><div class="tl-year">1990s</div><div class="tl-text">Basic computing enters laboratories; early database management</div></div>
+            <div class="tl-item"><div class="tl-year">2000s</div><div class="tl-text">High-throughput screening, genomics databases, lab automation begins</div></div>
+            <div class="tl-item"><div class="tl-year">2010s</div><div class="tl-text">CRISPR revolution, NGS technology, cloud connectivity, IoT sensors</div></div>
+            <div class="tl-item"><div class="tl-year">2020s</div><div class="tl-text">AI-driven self-driving labs, quantum computing, digital twins, eDNA</div></div>
+            <div class="tl-item"><div class="tl-year">2026+</div><div class="tl-text">Fully autonomous labs, multimodal AI assistants, real-time planetary monitoring</div></div>
+          </div>
+        </div>
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 4 – BIOLOGY SECTION INTRO
+  // ─────────────────────────────────────────────────
+  {
+    id: 4, section: 'Biology',
+    title: 'Biology Laboratory Innovations',
+    tag: 'Section 2 — Biology',
+    notes: 'Transition slide. Ask: What do you already know about biology labs? Have students think-pair-share before proceeding.',
+    content: `
+      <div class="section-banner">
+        <div class="section-icon">🧬</div>
+        <div class="slide-tag" style="justify-content:center;">Section 2</div>
+        <h2 class="slide-title large glow" style="text-align:center;">Biology Laboratory Innovations</h2>
+        <p style="color:var(--text-dim);text-align:center;max-width:500px;font-size:0.92rem;line-height:1.65;">
+          From cell-free biomanufacturing to AI-driven wet labs, modern biology laboratories are redefining the limits of life science research.
+        </p>
+        <div class="chips-row" style="justify-content:center;">
+          <span class="chip">CRISPR</span><span class="chip green">Organoids</span><span class="chip purple">NGS</span><span class="chip amber">Biosensors</span>
+        </div>
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 5 – CELL-FREE & GENE EDITING
+  // ─────────────────────────────────────────────────
+  {
+    id: 5, section: 'Biology',
+    title: 'Cell-Free Biomanufacturing & HyEdit Gene Editing',
+    tag: 'Biology',
+    notes: 'Explain that cell-free systems work outside living cells — they use extracted cellular machinery. HyEdit is a hybrid approach combining base editing and prime editing for greater precision.',
+    content: `
+      <div class="slide-tag">Biology — Gene Technologies</div>
+      <h2 class="slide-title">Cell-Free Biomanufacturing &amp; HyEdit Gene Editing</h2>
+      <div class="slide-divider"></div>
+      <div class="two-col">
+        <div>
+          <h3 style="font-family:var(--font-display);font-size:0.85rem;color:var(--accent-green);margin-bottom:10px;">🔬 Cell-Free Biomanufacturing</h3>
+          <ul class="bullet-list">
+            <li>Produces proteins, vaccines, and biologics <strong>outside living cells</strong></li>
+            <li>Uses extracted cellular machinery (ribosomes, enzymes) in controlled conditions</li>
+            <li>Faster production cycles — no need to culture cells for days</li>
+            <li>Enables <strong>on-demand pharmaceutical manufacturing</strong> in remote locations</li>
+            <li>Reduces contamination risk and simplifies regulatory approval pathways</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="font-family:var(--font-display);font-size:0.85rem;color:var(--accent-blue);margin-bottom:10px;">✂️ HyEdit Gene Editing</h3>
+          <ul class="bullet-list">
+            <li>Hybrid approach combining <strong>base editing</strong> and <strong>prime editing</strong></li>
+            <li>Achieves greater precision than classical CRISPR-Cas9</li>
+            <li>Reduces off-target mutations — critical for therapeutic applications</li>
+            <li>Enables correction of point mutations responsible for inherited diseases</li>
+            <li>Potential applications in <strong>sickle cell disease, cystic fibrosis</strong>, and more</li>
+          </ul>
+        </div>
+      </div>
+      <div class="highlight-box" style="margin-top:14px;">
+        🌟 These technologies represent a shift from <em>editing what exists</em> to <em>engineering what's possible</em> in biological systems.
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 6 – MICROSCOPY & ORGANOIDS
+  // ─────────────────────────────────────────────────
+  {
+    id: 6, section: 'Biology',
+    title: 'Super-Resolution Microscopy & Organoids',
+    tag: 'Biology',
+    notes: 'Super-resolution microscopy breaks the diffraction limit of light. Organoids are 3D miniature organs grown from stem cells that replicate human tissue behavior in vitro.',
+    content: `
+      <div class="slide-tag">Biology — Visualization &amp; Modeling</div>
+      <h2 class="slide-title">Super-Resolution Microscopy &amp; Organoids</h2>
+      <div class="slide-divider"></div>
+      <div class="cards-grid">
+        <div class="card">
+          <div class="card-icon">🔭</div>
+          <div class="card-title">STED Microscopy</div>
+          <div class="card-body">Stimulated Emission Depletion achieves resolution below 20 nm, revealing molecular-scale cellular events invisible to conventional microscopes.</div>
+        </div>
+        <div class="card">
+          <div class="card-icon">📸</div>
+          <div class="card-title">PALM / STORM</div>
+          <div class="card-body">Single-molecule localization microscopy reconstructs ultra-high-resolution images from thousands of blinking fluorescent molecules.</div>
+        </div>
+        <div class="card">
+          <div class="card-icon">🫀</div>
+          <div class="card-title">Cardiac Organoids</div>
+          <div class="card-body">3D heart-like structures grown from iPSCs model disease states, test drug cardiotoxicity, and study arrhythmias without animal models.</div>
+        </div>
+        <div class="card">
+          <div class="card-icon">🧠</div>
+          <div class="card-title">Brain Organoids</div>
+          <div class="card-body">Cerebral organoids replicate early human brain development, enabling research on autism spectrum disorder, microcephaly, and ZIKA virus effects.</div>
+        </div>
+        <div class="card">
+          <div class="card-icon">📊</div>
+          <div class="card-title">Single-Cell Omics</div>
+          <div class="card-body">Profiles gene expression, epigenetics, and proteomics at individual cell resolution — revolutionizing cancer research and developmental biology.</div>
+        </div>
+        <div class="card">
+          <div class="card-icon">🏗️</div>
+          <div class="card-title">3D Bioprinting</div>
+          <div class="card-body">Prints living tissues layer-by-layer using bio-inks containing cells; advancing toward printable organs for transplantation.</div>
+        </div>
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 7 – AI-DRIVEN WET LABS & LAB-ON-CHIP
+  // ─────────────────────────────────────────────────
+  {
+    id: 7, section: 'Biology',
+    title: 'AI-Driven Wet Labs & Lab-on-a-Chip',
+    tag: 'Biology',
+    notes: 'AI-driven wet labs use machine learning models to design experiments, predict outcomes, and autonomously iterate. Lab-on-a-chip miniaturizes entire lab workflows onto a microfluidic device the size of a credit card.',
+    content: `
+      <div class="slide-tag">Biology — Intelligent Systems</div>
+      <h2 class="slide-title">AI-Driven Wet Labs &amp; Lab-on-a-Chip Technology</h2>
+      <div class="slide-divider"></div>
+      <div class="two-col">
+        <div>
+          <h3 style="font-family:var(--font-display);font-size:0.85rem;color:var(--accent-purple);margin-bottom:10px;">🤖 AI-Driven Wet Labs</h3>
+          <ul class="bullet-list">
+            <li>Machine learning models <strong>design, run, and interpret</strong> biological experiments autonomously</li>
+            <li>Platforms like <em>Emerald Cloud Lab</em> allow fully remote wet lab experiments</li>
+            <li>Reduces human error; enables 24/7 continuous experimentation</li>
+            <li>AI predicts protein folding (AlphaFold) and drug-target interactions</li>
+            <li>Accelerates drug discovery timelines from <strong>years to months</strong></li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="font-family:var(--font-display);font-size:0.85rem;color:var(--accent-blue);margin-bottom:10px;">💧 Lab-on-a-Chip (LOC)</h3>
+          <ul class="bullet-list">
+            <li>Integrates multiple lab functions on a chip the size of a <strong>credit card</strong></li>
+            <li>Uses microfluidic channels to manipulate tiny volumes (nano/picoliters)</li>
+            <li>Applications: <strong>point-of-care diagnostics, environmental testing, food safety</strong></li>
+            <li>Enables rapid disease detection (COVID, malaria, TB) in resource-limited settings</li>
+            <li>Combines with biosensors for <strong>real-time biological monitoring</strong></li>
+          </ul>
+        </div>
+      </div>
+      <div class="highlight-box purple">
+        🔬 Lab-on-a-chip devices have reduced diagnostic testing from days in a centralized lab to <strong>minutes at the patient's bedside</strong>.
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 8 – CRISPR & NGS
+  // ─────────────────────────────────────────────────
+  {
+    id: 8, section: 'Biology',
+    title: 'CRISPR Gene Editing & Next-Generation Sequencing',
+    tag: 'Biology',
+    notes: 'CRISPR-Cas9 is the most widely known gene editing tool, but newer CRISPR variants (Cas12, Cas13) expand capabilities. NGS has dropped the cost of sequencing a human genome from $3 billion to under $1,000.',
+    content: `
+      <div class="slide-tag">Biology — Genomics Revolution</div>
+      <h2 class="slide-title">CRISPR Gene Editing &amp; Next-Generation Sequencing</h2>
+      <div class="slide-divider"></div>
+      <div class="two-col">
+        <div>
+          <h3 style="font-family:var(--font-display);font-size:0.85rem;color:var(--accent-green);margin-bottom:8px;">✂️ CRISPR-Cas9 &amp; Beyond</h3>
+          <ul class="bullet-list">
+            <li>Programmable molecular scissors — guide RNA directs Cas9 to specific DNA sequences</li>
+            <li>Used in treating <strong>sickle cell disease</strong> (first approved CRISPR therapy, 2023)</li>
+            <li>Cas12 enables DNA detection; Cas13 targets RNA — used in SHERLOCK diagnostics</li>
+            <li>Agricultural applications: disease-resistant crops, improved yield varieties</li>
+            <li>Ethical debates: germline editing, designer babies, equity of access</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="font-family:var(--font-display);font-size:0.85rem;color:var(--accent-blue);margin-bottom:8px;">🧬 Next-Generation Sequencing</h3>
+          <ul class="bullet-list">
+            <li>Sequences millions of DNA fragments <strong>simultaneously</strong> in hours</li>
+            <li>Cost dropped from $3B (Human Genome Project, 2003) to ~<strong>$200</strong> today</li>
+            <li>Enables whole-genome sequencing, metagenomics, RNA-seq, ChIP-seq</li>
+            <li>Oxford Nanopore: portable real-time DNA sequencing in the field</li>
+            <li>Transforms cancer diagnostics through <strong>liquid biopsies</strong></li>
+          </ul>
+        </div>
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 9 – DIGITAL MICROSCOPY & BIOSENSORS
+  // ─────────────────────────────────────────────────
+  {
+    id: 9, section: 'Biology',
+    title: 'Digital Microscopy, Biosensors & Virtual Labs',
+    tag: 'Biology',
+    notes: 'Digital microscopy integrates AI image analysis. Biosensors detect biological signals (glucose, pathogens). Virtual labs allow students to conduct biology experiments in a safe, accessible digital environment.',
+    content: `
+      <div class="slide-tag">Biology — Digital &amp; Sensing Technologies</div>
+      <h2 class="slide-title">Digital Microscopy, Biosensors &amp; Virtual Laboratories</h2>
+      <div class="slide-divider"></div>
+      <ul class="bullet-list">
+        <li><strong>Digital Microscopy:</strong> Whole-slide imaging creates gigapixel images analyzed by AI for pathology, tumor detection, and cellular classification at scale</li>
+        <li><strong>AI-Pathology:</strong> Deep learning models detect cancer cells with accuracy rivaling expert pathologists — FDA-approved tools exist for cervical and prostate cancer screening</li>
+        <li><strong>Electrochemical Biosensors:</strong> Convert biological signals into measurable electrical outputs — used in glucose monitors, viral load testing, environmental toxin detection</li>
+        <li><strong>Wearable Biosensors:</strong> Continuous monitoring of biomarkers in sweat, interstitial fluid, and blood — enabling real-time health data outside clinical settings</li>
+        <li><strong>Virtual Biology Labs:</strong> Platforms like Labster and PhET allow students to safely simulate dissections, PCR, gel electrophoresis, and cell culture experiments</li>
+        <li><strong>AR/VR Biology:</strong> Immersive 3D exploration of cellular structures, organ systems, and molecular processes — transforming how students visualize life science</li>
+      </ul>
+      <div class="chips-row">
+        <span class="chip">Whole-Slide Imaging</span><span class="chip green">Glucose Monitoring</span><span class="chip purple">Labster VR</span><span class="chip amber">Wearable Sensors</span>
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 10 – CHEMISTRY SECTION INTRO
+  // ─────────────────────────────────────────────────
+  {
+    id: 10, section: 'Chemistry',
+    title: 'Chemistry Laboratory Innovations',
+    tag: 'Section 3 — Chemistry',
+    notes: 'Transition to chemistry. Ask students: How might a computer design a new molecule? This primes discussion about computational chemistry and AI.',
+    content: `
+      <div class="section-banner">
+        <div class="section-icon">⚗️</div>
+        <div class="slide-tag" style="justify-content:center;">Section 3</div>
+        <h2 class="slide-title large glow" style="text-align:center;">Chemistry Laboratory Innovations</h2>
+        <p style="color:var(--text-dim);text-align:center;max-width:500px;font-size:0.92rem;line-height:1.65;">
+          Self-driving labs, AI molecule design, green chemistry, and robotic synthesis are reshaping how chemists discover, test, and refine compounds.
+        </p>
+        <div class="chips-row" style="justify-content:center;">
+          <span class="chip">Chemputation</span><span class="chip green">Green Chemistry</span><span class="chip purple">Microfluidics</span><span class="chip amber">Spectroscopy</span>
+        </div>
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 11 – CHEMPUTATION & AI MOLECULE DESIGN
+  // ─────────────────────────────────────────────────
+  {
+    id: 11, section: 'Chemistry',
+    title: 'Chemputation & AI for Molecule Design',
+    tag: 'Chemistry',
+    notes: 'Chemputation (chemical computation) treats molecules as digital code. Prof. Lee Cronin at Glasgow pioneered this. AI tools like GNoME (Google DeepMind) have discovered millions of new stable crystal structures.',
+    content: `
+      <div class="slide-tag">Chemistry — Computational Chemistry</div>
+      <h2 class="slide-title">Chemputation &amp; AI-Driven Molecule Design</h2>
+      <div class="slide-divider"></div>
+      <div class="two-col">
+        <div>
+          <h3 style="font-family:var(--font-display);font-size:0.82rem;color:var(--accent-blue);margin-bottom:8px;">💻 Chemputation</h3>
+          <ul class="bullet-list">
+            <li>Treats chemistry as <strong>programmable code</strong> — reactions described in digital language</li>
+            <li>Prof. Lee Cronin's Chemical Computer enables molecules to be "downloaded and printed"</li>
+            <li>Reactionware: 3D-printed reaction vessels tailored for specific chemical syntheses</li>
+            <li>Enables decentralized, on-demand synthesis of drugs in any location</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="font-family:var(--font-display);font-size:0.82rem;color:var(--accent-green);margin-bottom:8px;">🤖 AI Molecule Design</h3>
+          <ul class="bullet-list">
+            <li>Generative AI (GANs, transformers) designs novel molecules with desired properties</li>
+            <li>Google DeepMind's <strong>GNoME</strong> discovered 2.2 million new crystal structures</li>
+            <li>Reduces drug discovery cost — from ~$2.6B to potentially under $100M per compound</li>
+            <li>Predicts synthesis routes, reaction yields, and potential toxicology profiles</li>
+          </ul>
+        </div>
+      </div>
+      <div class="highlight-box amber">
+        💡 <strong>Did you know?</strong> AI-designed antibiotic Halicin (MIT, 2020) showed activity against drug-resistant bacteria — designed in days, not years.
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 12 – GREEN CHEMISTRY & SELF-DRIVING LABS
+  // ─────────────────────────────────────────────────
+  {
+    id: 12, section: 'Chemistry',
+    title: 'Green Chemistry & Self-Driving Laboratories',
+    tag: 'Chemistry',
+    notes: 'Green chemistry focuses on preventing pollution at the molecular level — 12 principles guide sustainable synthesis. Self-driving labs (like BEAR and Ada at UBC) use AI + robotics to autonomously design and run experiments.',
+    content: `
+      <div class="slide-tag">Chemistry — Sustainability &amp; Automation</div>
+      <h2 class="slide-title">Green Chemistry &amp; Self-Driving Laboratories</h2>
+      <div class="slide-divider"></div>
+      <div class="two-col">
+        <div>
+          <h3 style="font-family:var(--font-display);font-size:0.82rem;color:var(--accent-green);margin-bottom:8px;">🌿 Green Chemistry (12 Principles)</h3>
+          <ul class="bullet-list">
+            <li><strong>Atom economy</strong> — maximize incorporation of reactants into products</li>
+            <li><strong>Prevention</strong> — avoid waste rather than treat it</li>
+            <li><strong>Safer solvents</strong> — replace hazardous solvents with benign alternatives</li>
+            <li><strong>Renewable feedstocks</strong> — use bio-based starting materials</li>
+            <li><strong>Catalysis</strong> — use catalytic reagents in preference to stoichiometric ones</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="font-family:var(--font-display);font-size:0.82rem;color:var(--accent-blue);margin-bottom:8px;">🚗 Self-Driving Labs</h3>
+          <ul class="bullet-list">
+            <li>Combine <strong>AI decision-making</strong> with robotic liquid handling and analytics</li>
+            <li>UBC's <em>Ada</em> lab optimized solar cell materials 1,000× faster than manual methods</li>
+            <li>Bayesian optimization guides next experiment based on previous results</li>
+            <li>Operates continuously — no human intervention needed between experiments</li>
+            <li>Applicable to drug synthesis, materials discovery, formulation optimization</li>
+          </ul>
+        </div>
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 13 – HIGH-THROUGHPUT & SMART LABS
+  // ─────────────────────────────────────────────────
+  {
+    id: 13, section: 'Chemistry',
+    title: 'High-Throughput Screening & Smart Lab Systems',
+    tag: 'Chemistry',
+    notes: 'High-throughput screening (HTS) can test millions of chemical compounds against biological targets in a single campaign — fundamental to pharmaceutical drug discovery.',
+    content: `
+      <div class="slide-tag">Chemistry — Efficiency Technologies</div>
+      <h2 class="slide-title">High-Throughput Screening &amp; Smart Lab Systems</h2>
+      <div class="slide-divider"></div>
+      <ul class="bullet-list">
+        <li><strong>High-Throughput Screening (HTS):</strong> Automated platforms test up to <strong>1 million compounds per day</strong> against drug targets using miniaturized 384 or 1536-well plates</li>
+        <li><strong>Acoustic Dispensing:</strong> Echo liquid handlers use sound waves to dispense nanoliter volumes without tip contamination — 10× faster than pipette robots</li>
+        <li><strong>Smart LIMS:</strong> Laboratory Information Management Systems connect instruments, automate data capture, and provide real-time analytics dashboards for every experiment</li>
+        <li><strong>Digital ELN:</strong> Electronic Lab Notebooks replace paper records with searchable, version-controlled, AI-indexed experiment documentation</li>
+        <li><strong>IoT Instrument Networks:</strong> Spectrophotometers, HPLC systems, and mass spectrometers communicate via the internet, alerting researchers to anomalies in real time</li>
+        <li><strong>Predictive Maintenance:</strong> ML models analyze instrument usage patterns to predict equipment failures before they occur, preventing costly downtime</li>
+      </ul>
+      <div class="highlight-box green">
+        📊 Smart LIMS integration can reduce data transcription errors by over <strong>90%</strong> and cut experimental reporting time by half.
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 14 – AUTOMATED SYNTHESIS & MICROFLUIDICS
+  // ─────────────────────────────────────────────────
+  {
+    id: 14, section: 'Chemistry',
+    title: 'Automated Chemical Synthesis & Microfluidics',
+    tag: 'Chemistry',
+    notes: 'Flow chemistry and automated synthesis are revolutionizing how chemicals are made. Microfluidics allows reactions in microscale channels — safer, faster, and with better heat/mass transfer.',
+    content: `
+      <div class="slide-tag">Chemistry — Process Innovation</div>
+      <h2 class="slide-title">Automated Synthesis &amp; Microfluidics</h2>
+      <div class="slide-divider"></div>
+      <div class="two-col">
+        <div>
+          <h3 style="font-family:var(--font-display);font-size:0.82rem;color:var(--accent-purple);margin-bottom:8px;">⚙️ Automated Chemical Synthesis</h3>
+          <ul class="bullet-list">
+            <li>Robotic synthesizers execute multi-step reactions with <strong>precise temperature, timing, and reagent control</strong></li>
+            <li>Peptide synthesizers produce custom protein fragments in hours</li>
+            <li>DNA synthesizers write custom gene sequences on demand</li>
+            <li>IBM's RoboRXN uses AI to predict and execute synthesis routes autonomously</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="font-family:var(--font-display);font-size:0.82rem;color:var(--accent-blue);margin-bottom:8px;">💧 Microfluidics</h3>
+          <ul class="bullet-list">
+            <li>Reactions in channels 10–500 µm wide — extreme precision in mixing and flow</li>
+            <li>Superior heat and mass transfer — reactions complete faster, safer, more selectivity</li>
+            <li>Droplet microfluidics: creates thousands of tiny reaction droplets per second</li>
+            <li>Enables chemistry with hazardous intermediates in contained, safe micro-scale</li>
+          </ul>
+        </div>
+      </div>
+      <div class="highlight-box">
+        🏭 Continuous flow chemistry is replacing batch processes in pharmaceutical manufacturing, reducing production time by <strong>up to 70%</strong>.
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 15 – SPECTROSCOPY & ROBOTICS IN CHEMISTRY
+  // ─────────────────────────────────────────────────
+  {
+    id: 15, section: 'Chemistry',
+    title: 'Spectroscopy Innovations & Robotics in Chemistry Labs',
+    tag: 'Chemistry',
+    notes: 'Modern spectroscopy couples advanced detectors, AI interpretation, and portable hardware. Robotic chemistry labs can operate without any human presence — handling hazardous chemicals safely.',
+    content: `
+      <div class="slide-tag">Chemistry — Analysis &amp; Robotics</div>
+      <h2 class="slide-title">Spectroscopy Innovations &amp; Laboratory Robotics</h2>
+      <div class="slide-divider"></div>
+      <div class="cards-grid">
+        <div class="card"><div class="card-icon">🌈</div><div class="card-title">Raman Spectroscopy</div><div class="card-body">Portable devices identify chemical composition in seconds. Used in pharmaceutical QC, forensics, and field environmental analysis without sample preparation.</div></div>
+        <div class="card"><div class="card-icon">📡</div><div class="card-title">NMR Innovations</div><div class="card-body">Benchtop NMR (60 MHz) brings structural characterization out of specialized facilities and into teaching labs and production floors.</div></div>
+        <div class="card"><div class="card-icon">🔬</div><div class="card-title">Hyphenated Methods</div><div class="card-body">LC-MS/MS, GC-HRMS, and ICP-MS couple separation with high-resolution mass spectrometry for unambiguous compound identification at trace levels.</div></div>
+        <div class="card"><div class="card-icon">🦾</div><div class="card-title">Lab Robotics</div><div class="card-body">Articulated robot arms handle vials, operate fume hoods, and transfer samples — enabling fully unmanned chemical laboratories for hazardous materials.</div></div>
+        <div class="card"><div class="card-icon">🧫</div><div class="card-title">AI Spectral Analysis</div><div class="card-body">Machine learning identifies unknown mixtures from spectral fingerprints with higher accuracy than human experts using traditional library matching.</div></div>
+        <div class="card"><div class="card-icon">🌡️</div><div class="card-title">In-Line Analytics</div><div class="card-body">Real-time spectroscopic monitoring of reactions as they happen — enabling instant adjustments to improve yield and purity without stopping the process.</div></div>
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 16 – PHYSICS SECTION INTRO
+  // ─────────────────────────────────────────────────
+  {
+    id: 16, section: 'Physics',
+    title: 'Physics Laboratory Innovations',
+    tag: 'Section 4 — Physics',
+    notes: 'Transition slide. Physics laboratories explore the universe from the subatomic to the cosmic scale. Ask: What do you think is the most exciting frontier in physics today?',
+    content: `
+      <div class="section-banner">
+        <div class="section-icon">⚛️</div>
+        <div class="slide-tag" style="justify-content:center;">Section 4</div>
+        <h2 class="slide-title large glow" style="text-align:center;">Physics Laboratory Innovations</h2>
+        <p style="color:var(--text-dim);text-align:center;max-width:500px;font-size:0.92rem;line-height:1.65;">
+          From quantum computing to dark matter detection and advanced laser systems — physics laboratories are probing the very fabric of reality.
+        </p>
+        <div class="chips-row" style="justify-content:center;">
+          <span class="chip">Quantum Computing</span><span class="chip green">X-Ray Imaging</span><span class="chip purple">Dark Matter</span><span class="chip amber">Nanotechnology</span>
+        </div>
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 17 – QUANTUM COMPUTING & COMMUNICATION
+  // ─────────────────────────────────────────────────
+  {
+    id: 17, section: 'Physics',
+    title: 'Quantum Computing & Quantum Communication',
+    tag: 'Physics',
+    notes: 'Quantum computers use qubits that exploit superposition and entanglement. IBM\'s Condor processor has 1,121+ qubits. Quantum key distribution (QKD) enables mathematically unbreakable encryption.',
+    content: `
+      <div class="slide-tag">Physics — Quantum Technologies</div>
+      <h2 class="slide-title">Quantum Computing &amp; Quantum Communication</h2>
+      <div class="slide-divider"></div>
+      <div class="two-col">
+        <div>
+          <h3 style="font-family:var(--font-display);font-size:0.82rem;color:var(--accent-blue);margin-bottom:8px;">💻 Quantum Computing</h3>
+          <ul class="bullet-list">
+            <li>Qubits exploit <strong>superposition</strong> (0 and 1 simultaneously) and <strong>entanglement</strong></li>
+            <li>IBM's Condor: 1,121 superconducting qubits (2023); rapid scaling continues</li>
+            <li>Google's Sycamore performed a task in 200s that classical computers would take 10,000 years</li>
+            <li>Applications: drug discovery, cryptography, logistics optimization, climate modeling</li>
+            <li>Current era: NISQ (Noisy Intermediate-Scale Quantum) — error correction is the frontier</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="font-family:var(--font-display);font-size:0.82rem;color:var(--accent-green);margin-bottom:8px;">📡 Quantum Communication</h3>
+          <ul class="bullet-list">
+            <li><strong>Quantum Key Distribution (QKD):</strong> Uses photon polarization to share encryption keys — any eavesdropping disturbs the quantum state and is immediately detected</li>
+            <li>China's Micius satellite demonstrated intercontinental QKD over 7,600 km</li>
+            <li>Quantum internet: networks of entangled nodes for perfectly secure communication</li>
+            <li>Quantum repeaters under development to extend transmission distances</li>
+          </ul>
+        </div>
+      </div>
+      <div class="highlight-box purple">
+        ⚛️ Quantum computers won't replace classical computers — they will solve a specific class of problems <strong>exponentially faster</strong>.
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 18 – X-RAY IMAGING & DARK MATTER
+  // ─────────────────────────────────────────────────
+  {
+    id: 18, section: 'Physics',
+    title: 'High-Speed X-Ray Imaging & Dark Matter Detection',
+    tag: 'Physics',
+    notes: 'XFEL (X-ray Free Electron Laser) at DESY, Hamburg, produces the world\'s brightest X-ray pulses — enabling "molecular movies." Dark matter detectors like LUX-ZEPLIN (LZ) are buried deep underground to shield from cosmic rays.',
+    content: `
+      <div class="slide-tag">Physics — Extreme-Scale Science</div>
+      <h2 class="slide-title">High-Speed X-Ray Imaging &amp; Dark Matter Detection</h2>
+      <div class="slide-divider"></div>
+      <div class="two-col">
+        <div>
+          <h3 style="font-family:var(--font-display);font-size:0.82rem;color:var(--accent-amber);margin-bottom:8px;">💥 XFEL Technology</h3>
+          <ul class="bullet-list">
+            <li>X-Ray Free Electron Lasers produce pulses <strong>1 billion times brighter</strong> than synchrotrons</li>
+            <li>Each pulse lasts femtoseconds (10⁻¹⁵ s) — capturing molecular motion in real time</li>
+            <li>Enables "molecular movies" — watching chemical reactions and protein dynamics</li>
+            <li>Applications: drug design, materials science, photosynthesis research</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="font-family:var(--font-display);font-size:0.82rem;color:var(--accent-purple);margin-bottom:8px;">🌌 Dark Matter Detectors</h3>
+          <ul class="bullet-list">
+            <li>Dark matter = ~27% of the universe — never directly detected; only inferred gravitationally</li>
+            <li>LUX-ZEPLIN (LZ): 10-tonne liquid xenon detector 1.5 km underground in South Dakota</li>
+            <li>Xenon-1T and PandaX-4T competing for the first WIMP detection signal</li>
+            <li>ABRACADABRA and DM Radio search for ultralight axion dark matter</li>
+          </ul>
+        </div>
+      </div>
+      <div class="highlight-box">
+        🌠 These experiments represent physics at its most ambitious — searching for particles that may have never interacted with ordinary matter since the Big Bang.
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 19 – NANOTECHNOLOGY & LASER TECH
+  // ─────────────────────────────────────────────────
+  {
+    id: 19, section: 'Physics',
+    title: 'Nanotechnology & Advanced Laser Technology',
+    tag: 'Physics',
+    notes: 'Nanotechnology manipulates matter at the 1–100 nm scale. Laser technology underpins from LIGO gravitational wave detection to CRISPR delivery systems and semiconductor manufacturing.',
+    content: `
+      <div class="slide-tag">Physics — Nano &amp; Photonics</div>
+      <h2 class="slide-title">Nanotechnology &amp; Advanced Laser Technology</h2>
+      <div class="slide-divider"></div>
+      <div class="cards-grid">
+        <div class="card"><div class="card-icon">🔬</div><div class="card-title">Carbon Nanotubes</div><div class="card-body">100× stronger than steel at 1/6 the weight. Applications in composite materials, nanoscale transistors, drug delivery, and ultraefficient solar cells.</div></div>
+        <div class="card"><div class="card-icon">💊</div><div class="card-title">Nanoparticle Drug Delivery</div><div class="card-body">Lipid nanoparticles deliver mRNA vaccines (COVID-19 vaccines) and targeted cancer therapeutics directly to diseased cells with minimal side effects.</div></div>
+        <div class="card"><div class="card-icon">🌊</div><div class="card-title">LIGO Laser Interferometry</div><div class="card-body">Splits laser beams along 4-km arms to detect gravitational wave distortions smaller than 1/10,000th the diameter of a proton.</div></div>
+        <div class="card"><div class="card-icon">🔴</div><div class="card-title">ELI Laser Systems</div><div class="card-body">Extreme Light Infrastructure produces the world's most powerful laser pulses — enabling nuclear fusion research, particle acceleration, and attosecond science.</div></div>
+        <div class="card"><div class="card-icon">🖥️</div><div class="card-title">Nanofabrication</div><div class="card-body">EUV lithography prints transistors at 3 nm — enabling chips with 50+ billion transistors powering AI, smartphones, and scientific instruments.</div></div>
+        <div class="card"><div class="card-icon">🌡️</div><div class="card-title">Quantum Sensors</div><div class="card-body">Atomic clocks, gravimeters, and magnetometers at quantum precision revolutionize navigation, resource exploration, and fundamental constants measurement.</div></div>
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 20 – PARTICLE ACCELERATORS & IOT LABS
+  // ─────────────────────────────────────────────────
+  {
+    id: 20, section: 'Physics',
+    title: 'Particle Accelerators & IoT Physics Laboratories',
+    tag: 'Physics',
+    notes: 'CERN\'s LHC is a 27-km ring where protons collide at 99.9999991% the speed of light. The Higgs boson was discovered there in 2012. The proposed Future Circular Collider would be 100 km long.',
+    content: `
+      <div class="slide-tag">Physics — Accelerators &amp; Connected Labs</div>
+      <h2 class="slide-title">Particle Accelerators &amp; IoT Physics Labs</h2>
+      <div class="slide-divider"></div>
+      <div class="two-col">
+        <div>
+          <h3 style="font-family:var(--font-display);font-size:0.82rem;color:var(--accent-blue);margin-bottom:8px;">⚡ Particle Accelerators</h3>
+          <ul class="bullet-list">
+            <li>CERN LHC: 27-km ring, 13.6 TeV collision energy — the highest ever achieved</li>
+            <li>Higgs boson confirmed (2012) — the "God particle" giving mass to all matter</li>
+            <li>High-Luminosity LHC (2029): 10× more collisions per second for rare event detection</li>
+            <li>Proposed FCC: 100-km ring capable of 100 TeV — exploring beyond the Standard Model</li>
+            <li>Medical synchrotrons: proton therapy for precision cancer treatment targeting tumors</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="font-family:var(--font-display);font-size:0.82rem;color:var(--accent-green);margin-bottom:8px;">📶 IoT &amp; AR/VR Physics Labs</h3>
+          <ul class="bullet-list">
+            <li>IoT sensors log temperature, pressure, vibration, and magnetic fields in real time across entire lab facilities</li>
+            <li>Remote access labs allow students worldwide to run real physics experiments online</li>
+            <li>AR overlays project real-time force vectors, field lines, and wave functions onto physical setups</li>
+            <li>VR simulations of particle collisions, nuclear reactors, and electromagnetic phenomena</li>
+          </ul>
+        </div>
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 21 – ADVANCED SENSORS & NUCLEAR FUSION
+  // ─────────────────────────────────────────────────
+  {
+    id: 21, section: 'Physics',
+    title: 'Advanced Sensor Technology & Nuclear Fusion',
+    tag: 'Physics',
+    notes: 'NIF (National Ignition Facility) achieved nuclear fusion ignition in December 2022 — producing more energy than the laser energy delivered to the target for the first time in history.',
+    content: `
+      <div class="slide-tag">Physics — Energy &amp; Detection</div>
+      <h2 class="slide-title">Advanced Sensor Technology &amp; Nuclear Fusion</h2>
+      <div class="slide-divider"></div>
+      <ul class="bullet-list">
+        <li><strong>SQUID Magnetometers:</strong> Superconducting Quantum Interference Devices detect magnetic fields billions of times weaker than Earth's — used in brain scanning (MEG) and dark matter searches</li>
+        <li><strong>Gravitational Wave Detectors:</strong> LIGO and Virgo have detected 90+ gravitational wave events from black hole and neutron star mergers since 2015, opening a new observational window on the universe</li>
+        <li><strong>Nuclear Fusion — NIF:</strong> December 2022 milestone — laser-driven fusion ignition produced 3.15 MJ from 2.05 MJ laser input — the first ever net energy gain from fusion</li>
+        <li><strong>ITER Tokamak:</strong> 35-country collaboration building world's largest fusion reactor in France — target: 500 MW output from 50 MW input (Q=10) by the 2030s</li>
+        <li><strong>Private Fusion Companies:</strong> Commonwealth Fusion, TAE Technologies, Helion Energy racing toward commercial fusion power using novel magnet and plasma approaches</li>
+        <li><strong>Cryogenic Detectors:</strong> Bolometers cooled to millikelvin temperatures detect single phonon events — used in CDMS, CRESST, and Ricochet dark matter experiments</li>
+      </ul>
+      <div class="highlight-box amber">
+        ☀️ Nuclear fusion — the power source of stars — could provide unlimited, clean baseload energy if engineering challenges are overcome by the 2040s.
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 22 – EARTH SCIENCE SECTION INTRO
+  // ─────────────────────────────────────────────────
+  {
+    id: 22, section: 'Earth Science',
+    title: 'Earth Science Laboratory Innovations',
+    tag: 'Section 5 — Earth Science',
+    notes: 'Transition slide. Earth science labs span the ocean floor, Antarctic ice, tropical rainforests, and orbit. Ask: How do scientists study a system as large and complex as the entire Earth?',
+    content: `
+      <div class="section-banner">
+        <div class="section-icon">🌍</div>
+        <div class="slide-tag" style="justify-content:center;">Section 5</div>
+        <h2 class="slide-title large glow" style="text-align:center;">Earth Science Laboratory Innovations</h2>
+        <p style="color:var(--text-dim);text-align:center;max-width:500px;font-size:0.92rem;line-height:1.65;">
+          Bioacoustics, eDNA, remote sensing, ocean drilling, and climate modeling are transforming our understanding of our planet's past, present, and future.
+        </p>
+        <div class="chips-row" style="justify-content:center;">
+          <span class="chip">Bioacoustics</span><span class="chip green">eDNA</span><span class="chip purple">Remote Sensing</span><span class="chip amber">Carbon Capture</span>
+        </div>
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 23 – BIOACOUSTICS & OCEAN DRILLING
+  // ─────────────────────────────────────────────────
+  {
+    id: 23, section: 'Earth Science',
+    title: 'Bioacoustics & Ocean Drilling Climate Research',
+    tag: 'Earth Science',
+    notes: 'Bioacoustics uses sound to non-invasively monitor biodiversity. The International Ocean Discovery Program (IODP) drills sediment cores that contain 65+ million years of climate history. Each layer is like a page in Earth\'s climate diary.',
+    content: `
+      <div class="slide-tag">Earth Science — Biodiversity &amp; Deep History</div>
+      <h2 class="slide-title">Bioacoustics &amp; Ocean Drilling Climate Research</h2>
+      <div class="slide-divider"></div>
+      <div class="two-col">
+        <div>
+          <h3 style="font-family:var(--font-display);font-size:0.82rem;color:var(--accent-green);margin-bottom:8px;">🔊 Bioacoustics for Biodiversity</h3>
+          <ul class="bullet-list">
+            <li>Passive acoustic monitoring records soundscapes 24/7 across entire ecosystems</li>
+            <li>AI identifies species from their calls — detecting 1,000+ bird/frog/bat/insect species simultaneously</li>
+            <li>Acoustic index measures ecosystem health — healthy forests are noisier and more complex</li>
+            <li>Used to detect illegal logging, poaching, and habitat degradation in real time</li>
+            <li>Whale, dolphin, and fish acoustic research reveals migration patterns and population dynamics</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="font-family:var(--font-display);font-size:0.82rem;color:var(--accent-blue);margin-bottom:8px;">🌊 Ocean Drilling Program</h3>
+          <ul class="bullet-list">
+            <li>IODP cores provide <strong>continuous climate records</strong> spanning 65+ million years</li>
+            <li>Sediment layers record past temperatures, CO₂ levels, ocean circulation, and mass extinctions</li>
+            <li>Reveals natural climate cycles (Milankovitch cycles) and their relationship to ice ages</li>
+            <li>Documents previous ocean acidification events and their impact on marine life</li>
+          </ul>
+        </div>
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 24 – CARBON CAPTURE & REMOTE SENSING
+  // ─────────────────────────────────────────────────
+  {
+    id: 24, section: 'Earth Science',
+    title: 'Carbon Capture Technology & Remote Sensing',
+    tag: 'Earth Science',
+    notes: 'Climeworks (Iceland) operates world\'s largest direct air capture plant. NASA\'s fleet of Earth-observing satellites includes GRACE-FO (measuring water distribution), OCO-3 (carbon), ECOSTRESS (plant temperature), and many more.',
+    content: `
+      <div class="slide-tag">Earth Science — Climate Solutions &amp; Observation</div>
+      <h2 class="slide-title">Carbon Capture &amp; Remote Sensing Technologies</h2>
+      <div class="slide-divider"></div>
+      <div class="two-col">
+        <div>
+          <h3 style="font-family:var(--font-display);font-size:0.82rem;color:var(--accent-amber);margin-bottom:8px;">🌿 Carbon Capture &amp; Storage</h3>
+          <ul class="bullet-list">
+            <li><strong>Direct Air Capture (DAC):</strong> Chemical filters remove CO₂ directly from ambient air</li>
+            <li>Climeworks' Mammoth plant (Iceland): captures 36,000 tonnes CO₂/year; uses geothermal energy</li>
+            <li><strong>BECCS:</strong> Bioenergy with Carbon Capture — burns biomass for energy, captures the CO₂ emissions</li>
+            <li>Mineral carbonation: CO₂ reacts with basalt rock to form carbonate minerals — permanent storage</li>
+            <li>Enhanced weathering: spreading crushed silicate rocks on agricultural land sequesters CO₂ &amp; improves soil</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="font-family:var(--font-display);font-size:0.82rem;color:var(--accent-purple);margin-bottom:8px;">🛰️ Remote Sensing</h3>
+          <ul class="bullet-list">
+            <li>ESA Sentinel satellites: daily monitoring of deforestation, ice loss, urban growth, and agricultural change</li>
+            <li>NASA GRACE-FO: measures groundwater depletion by detecting gravitational anomalies</li>
+            <li>Hyperspectral imaging: identifies 200+ spectral bands to map vegetation health, mineral deposits, pollution</li>
+            <li>LiDAR: 3D mapping of forest canopy structure, terrain, and urban morphology from aircraft</li>
+          </ul>
+        </div>
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 25 – EDNA & CLIMATE MODELING
+  // ─────────────────────────────────────────────────
+  {
+    id: 25, section: 'Earth Science',
+    title: 'eDNA Monitoring & Climate Modeling',
+    tag: 'Earth Science',
+    notes: 'Environmental DNA is shed by organisms (skin cells, feces, mucus) into water or soil. Sampling water or soil and sequencing the DNA can reveal what species are present without seeing them. Climate models run on supercomputers and integrate oceanography, atmospheric physics, land surface processes, and ice dynamics.',
+    content: `
+      <div class="slide-tag">Earth Science — Biodiversity &amp; Future Forecasting</div>
+      <h2 class="slide-title">eDNA Monitoring &amp; Climate Modeling</h2>
+      <div class="slide-divider"></div>
+      <div class="two-col">
+        <div>
+          <h3 style="font-family:var(--font-display);font-size:0.82rem;color:var(--accent-green);margin-bottom:8px;">🧬 Environmental DNA (eDNA)</h3>
+          <ul class="bullet-list">
+            <li>DNA shed by organisms into water/soil sampled and sequenced to identify species</li>
+            <li>Detects <strong>rare, invasive, and cryptic species</strong> without capturing or seeing them</li>
+            <li>Used to track great white sharks, detect invasive carp in rivers, monitor coral reef health</li>
+            <li>eDNA metabarcoding: sequence a water sample and identify <strong>every species present</strong></li>
+            <li>Scales from ponds to entire ocean basins — transforming biodiversity surveillance</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="font-family:var(--font-display);font-size:0.82rem;color:var(--accent-blue);margin-bottom:8px;">🌡️ Climate Modeling</h3>
+          <ul class="bullet-list">
+            <li>Earth System Models simulate atmosphere, ocean, land, ice, and biosphere interactions</li>
+            <li>CMIP6: global ensemble of 40+ models used for IPCC Assessment Reports</li>
+            <li>AI-enhanced models (NVIDIA FourCastNet, Google GraphCast) produce 10-day forecasts in seconds</li>
+            <li>1-km resolution regional models capture local extreme weather events more precisely</li>
+            <li>Digital Earth twins: real-time planetary models incorporating live satellite data streams</li>
+          </ul>
+        </div>
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 26 – GEOCHEMISTRY & DIGITAL FIELD METHODS
+  // ─────────────────────────────────────────────────
+  {
+    id: 26, section: 'Earth Science',
+    title: 'Geochemistry Innovations & Digital Field Methods',
+    tag: 'Earth Science',
+    notes: 'LA-ICP-MS (laser ablation inductively coupled plasma mass spectrometry) can analyze tiny spots on minerals to reconstruct ancient temperatures and ocean chemistry. Digital field tools replace notebooks and increase precision.',
+    content: `
+      <div class="slide-tag">Earth Science — Geochemistry &amp; Field Science</div>
+      <h2 class="slide-title">Geochemistry Innovations &amp; Digital Field Methods</h2>
+      <div class="slide-divider"></div>
+      <ul class="bullet-list">
+        <li><strong>LA-ICP-MS:</strong> Laser ablation of rock or mineral surfaces analyzes trace element and isotope ratios to reconstruct ancient temperatures, ocean chemistry, and tectonic history with micron-scale precision</li>
+        <li><strong>Clumped Isotope Thermometry:</strong> Rare isotopologue abundances in carbonate minerals record the exact temperature of formation — a geological thermometer accurate to ±2°C across millions of years</li>
+        <li><strong>Cosmogenic Nuclide Dating:</strong> Cosmic ray bombardment of rock surfaces produces rare nuclides (¹⁰Be, ²⁶Al) — their abundance reveals exactly when a boulder was exposed, dating glacial retreats</li>
+        <li><strong>Digital Field Mapping:</strong> Tablets with GPS, AR overlays, and cloud sync replace paper field notebooks — geologists record observations, photos, and GPS coordinates in real time</li>
+        <li><strong>Drone Geological Surveys:</strong> UAVs equipped with cameras and LiDAR produce centimeter-resolution digital elevation models of outcrops, landslides, and fault zones</li>
+        <li><strong>Portable XRF Analyzers:</strong> Hand-held X-ray fluorescence spectrometers identify rock chemistry in the field in seconds — transforming mineral exploration and archaeological site assessment</li>
+      </ul>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 27 – AI IN SCIENCE SECTION INTRO
+  // ─────────────────────────────────────────────────
+  {
+    id: 27, section: 'AI in Science',
+    title: 'AI as Laboratory Collaborator',
+    tag: 'Section 6 — AI Integration',
+    notes: 'Transition slide. AI is not replacing scientists — it is augmenting their capabilities. This section examines how AI functions as a collaborator across all four science disciplines.',
+    content: `
+      <div class="slide-tag">Section 6 — AI Integration</div>
+      <h2 class="slide-title">Artificial Intelligence as the Universal Laboratory Collaborator</h2>
+      <div class="slide-divider"></div>
+      <div class="two-col">
+        <div>
+          <ul class="bullet-list">
+            <li>AI does not replace scientists — it handles <strong>repetitive, data-intensive</strong> tasks, freeing researchers for creative thinking</li>
+            <li>Foundation models (GPT-4, Gemini, Claude) assist with literature review, hypothesis generation, and writing</li>
+            <li>Multimodal AI analyzes microscopy images, spectra, sensor data, and text simultaneously</li>
+            <li>Reinforcement learning designs optimal experimental strategies — self-improving with each result</li>
+          </ul>
+        </div>
+        <div>
+          <div class="ai-row"><div class="ai-label">🧬 Biology</div><div class="ai-desc">AlphaFold2 predicted 200+ million protein structures; AI interprets genomic data and designs drug candidates</div></div>
+          <div class="ai-row"><div class="ai-label">⚗️ Chemistry</div><div class="ai-desc">Designs molecules, predicts synthesis routes, runs self-driving labs autonomously 24/7</div></div>
+          <div class="ai-row"><div class="ai-label">⚛️ Physics</div><div class="ai-desc">Identifies gravitational wave signals in LIGO noise; optimizes plasma confinement in fusion reactors</div></div>
+          <div class="ai-row"><div class="ai-label">🌍 Earth Sci.</div><div class="ai-desc">GraphCast 10-day weather forecasts; species identification from acoustic recordings; eDNA analysis</div></div>
+        </div>
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 28 – AI CAPABILITIES ACROSS DISCIPLINES
+  // ─────────────────────────────────────────────────
+  {
+    id: 28, section: 'AI in Science',
+    title: 'AI Capabilities Across Scientific Disciplines',
+    tag: 'AI Integration',
+    notes: 'This comparison table helps students see the breadth of AI application. Encourage students to identify which application they find most surprising.',
+    content: `
+      <div class="slide-tag">AI Integration — Cross-Disciplinary</div>
+      <h2 class="slide-title">AI Capabilities Across Scientific Disciplines</h2>
+      <div class="slide-divider"></div>
+      <table class="sci-table">
+        <thead>
+          <tr>
+            <th>Discipline</th>
+            <th>AI Tool / System</th>
+            <th>Capability</th>
+            <th>Impact</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="dot-green">🧬</span> Biology</td><td>AlphaFold2 (DeepMind)</td><td>Protein structure prediction from amino acid sequence</td><td>Solved 50-year grand challenge; 200M+ structures deposited</td></tr>
+          <tr><td><span class="dot-green">🧬</span> Biology</td><td>DNABERT / Enformer</td><td>DNA sequence interpretation, regulatory element prediction</td><td>Identifies gene regulation without experiments</td></tr>
+          <tr><td><span class="dot-blue">⚗️</span> Chemistry</td><td>GNoME (Google DeepMind)</td><td>Stable crystal structure prediction</td><td>Discovered 2.2M new materials for batteries, semiconductors</td></tr>
+          <tr><td><span class="dot-blue">⚗️</span> Chemistry</td><td>IBM RoboRXN</td><td>Predicts and executes synthesis reactions autonomously</td><td>Reduces synthesis planning from weeks to hours</td></tr>
+          <tr><td><span class="dot-purple">⚛️</span> Physics</td><td>CERN ML frameworks</td><td>Particle collision event classification</td><td>Filters 1 billion collisions/second to find rare events</td></tr>
+          <tr><td><span class="dot-purple">⚛️</span> Physics</td><td>DeepMind AlphaCode</td><td>Plasma confinement shape optimization</td><td>First AI-controlled tokamak plasma (EPFL, 2022)</td></tr>
+          <tr><td><span class="dot-blue">🌍</span> Earth Sci.</td><td>Google GraphCast</td><td>Global weather forecasting</td><td>Produces 10-day forecasts faster than ECMWF models</td></tr>
+          <tr><td><span class="dot-blue">🌍</span> Earth Sci.</td><td>BirdNET / Bioacoustica</td><td>Species identification from audio recordings</td><td>Monitors ecosystems at continental scale in real time</td></tr>
+        </tbody>
+      </table>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 29 – FUTURE OF AI IN SCIENCE
+  // ─────────────────────────────────────────────────
+  {
+    id: 29, section: 'AI in Science',
+    title: 'The Future of AI in Scientific Laboratories',
+    tag: 'AI Integration',
+    notes: 'The "AI scientist" concept (e.g., "The AI Scientist" paper from Sakana AI) describes systems that formulate hypotheses, design experiments, run them, analyze results, and write papers — fully autonomously. This raises profound questions about creativity, attribution, and scientific integrity.',
+    content: `
+      <div class="slide-tag">AI Integration — Future Outlook</div>
+      <h2 class="slide-title">The Future of AI in Scientific Laboratories</h2>
+      <div class="slide-divider"></div>
+      <div class="cards-grid">
+        <div class="card"><div class="card-icon">🧠</div><div class="card-title">AI Scientist Systems</div><div class="card-body">End-to-end AI systems (Sakana AI "The AI Scientist") autonomously generate hypotheses, design experiments, analyze results, and write publishable papers.</div></div>
+        <div class="card"><div class="card-icon">🔗</div><div class="card-title">Multimodal Lab AI</div><div class="card-body">AI simultaneously reads literature, analyzes instrument data, controls robots, and communicates results — a true cognitive co-investigator.</div></div>
+        <div class="card"><div class="card-icon">🌐</div><div class="card-title">Global AI Networks</div><div class="card-body">Federated AI systems share learning across labs worldwide while protecting proprietary data — accelerating collective scientific progress.</div></div>
+        <div class="card"><div class="card-icon">⚖️</div><div class="card-title">AI Ethics in Science</div><div class="card-body">Who owns AI-discovered inventions? How do we ensure AI reproducibility? Bias in training data may skew scientific conclusions — a growing concern.</div></div>
+        <div class="card"><div class="card-icon">📚</div><div class="card-title">AI-Augmented Education</div><div class="card-body">Personalized AI tutors guide students through virtual lab experiments, adapting to individual learning pace and identifying misconceptions in real time.</div></div>
+        <div class="card"><div class="card-icon">🔭</div><div class="card-title">Autonomous Observatories</div><div class="card-body">AI-driven telescopes, ocean drones, and atmospheric sensors continuously monitor the universe, oceans, and atmosphere — always-on planetary science.</div></div>
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 30 – CROSS-DISCIPLINARY TRENDS
+  // ─────────────────────────────────────────────────
+  {
+    id: 30, section: 'Summary',
+    title: 'Cross-Disciplinary Trends in Laboratory Innovation',
+    tag: 'Section 7 — Summary',
+    notes: 'This comparison table synthesizes all four sections. Highlight how automation, AI, sustainability, and precision are universal themes regardless of discipline.',
+    content: `
+      <div class="slide-tag">Summary — Cross-Disciplinary Trends</div>
+      <h2 class="slide-title">Common Themes Across All Science Laboratories</h2>
+      <div class="slide-divider"></div>
+      <table class="sci-table">
+        <thead>
+          <tr><th>Trend</th><th>Biology</th><th>Chemistry</th><th>Physics</th><th>Earth Science</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>🤖 Automation</strong></td>
+            <td>AI-driven wet labs, robotic liquid handling</td>
+            <td>Self-driving labs, HTS platforms</td>
+            <td>Automated detectors, quantum systems</td>
+            <td>Autonomous drones, satellite networks</td>
+          </tr>
+          <tr>
+            <td><strong>🌿 Sustainability</strong></td>
+            <td>Cell-free biomanufacturing, organoids reducing animal testing</td>
+            <td>Green chemistry, solvent-free synthesis</td>
+            <td>Fusion energy research, energy-efficient computing</td>
+            <td>Carbon capture, eDNA non-invasive monitoring</td>
+          </tr>
+          <tr>
+            <td><strong>🎯 Precision</strong></td>
+            <td>Single-cell omics, super-resolution microscopy</td>
+            <td>Microfluidics, automated synthesis</td>
+            <td>Quantum sensors, XFEL imaging</td>
+            <td>LA-ICP-MS, clumped isotope thermometry</td>
+          </tr>
+          <tr>
+            <td><strong>📊 Data &amp; AI</strong></td>
+            <td>AlphaFold, NGS analysis, digital pathology</td>
+            <td>GNoME, AI molecule design, LIMS</td>
+            <td>ML for signal detection, plasma optimization</td>
+            <td>GraphCast, climate models, eDNA metabarcoding</td>
+          </tr>
+          <tr>
+            <td><strong>🌐 Collaboration</strong></td>
+            <td>International genome databases, cloud labs</td>
+            <td>Open-source synthesis protocols, FAIR data</td>
+            <td>CERN, LIGO global networks</td>
+            <td>IODP, IPCC, global sensor networks</td>
+          </tr>
+        </tbody>
+      </table>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 31 – BENEFITS OF INNOVATIONS
+  // ─────────────────────────────────────────────────
+  {
+    id: 31, section: 'Summary',
+    title: 'Benefits of Laboratory Innovations',
+    tag: 'Summary',
+    notes: 'Connect laboratory innovations back to real-world benefits for society. Students should be able to articulate why these technologies matter beyond the laboratory.',
+    content: `
+      <div class="slide-tag">Summary — Benefits</div>
+      <h2 class="slide-title">Benefits of Modern Laboratory Innovations</h2>
+      <div class="slide-divider"></div>
+      <div class="cards-grid">
+        <div class="card"><div class="card-icon">⚡</div><div class="card-title">Research Efficiency</div><div class="card-body">Automation and AI compress discovery timelines from decades to years or months — accelerating solutions to humanity's greatest challenges: disease, climate, energy.</div></div>
+        <div class="card"><div class="card-icon">🎯</div><div class="card-title">Scientific Accuracy</div><div class="card-body">Automated systems eliminate human transcription errors, fatigue, and bias. Single-cell and nanoscale tools measure what was previously invisible.</div></div>
+        <div class="card"><div class="card-icon">🎓</div><div class="card-title">Student Engagement</div><div class="card-body">Virtual labs, AR simulations, and interactive platforms make science accessible, safe, and engaging for all learners regardless of resources.</div></div>
+        <div class="card"><div class="card-icon">🌐</div><div class="card-title">Global Collaboration</div><div class="card-body">Cloud platforms and open databases allow researchers on every continent to share data, replicate findings, and build collectively on each other's work.</div></div>
+        <div class="card"><div class="card-icon">💊</div><div class="card-title">Medical Breakthroughs</div><div class="card-body">Gene therapies, AI-designed drugs, point-of-care diagnostics, and personalized medicine are direct products of laboratory innovation.</div></div>
+        <div class="card"><div class="card-icon">🌱</div><div class="card-title">Environmental Solutions</div><div class="card-body">Carbon capture, eDNA monitoring, climate models, and sustainable chemistry provide critical tools for environmental protection and climate action.</div></div>
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 32 – CHALLENGES & ETHICS
+  // ─────────────────────────────────────────────────
+  {
+    id: 32, section: 'Summary',
+    title: 'Challenges & Ethical Considerations',
+    tag: 'Summary',
+    notes: 'Critical thinking is essential in science. Encourage students to examine who benefits from these technologies and who might be disadvantaged. Discuss the principle of responsible innovation.',
+    content: `
+      <div class="slide-tag">Summary — Challenges &amp; Ethics</div>
+      <h2 class="slide-title">Challenges &amp; Ethical Considerations</h2>
+      <div class="slide-divider"></div>
+      <div class="two-col">
+        <div>
+          <div class="highlight-box amber" style="margin-bottom:12px;">
+            <strong>💰 Cost &amp; Access</strong><br>
+            Advanced laboratory technologies cost millions of dollars — widening the gap between well-funded institutions and under-resourced ones. Open-access tools and virtual labs are partial solutions.
+          </div>
+          <div class="highlight-box purple">
+            <strong>🔐 Data Privacy &amp; Security</strong><br>
+            Genomic data is deeply personal. Biobank privacy, consent frameworks, and cybersecurity of connected laboratories are urgent challenges requiring clear policy.
+          </div>
+        </div>
+        <div>
+          <div class="highlight-box" style="margin-bottom:12px;">
+            <strong>⚖️ AI Ethics in Research</strong><br>
+            Who owns AI-generated scientific discoveries? How do we prevent algorithmic bias in medical AI? Reproducibility of AI models is a growing crisis in scientific publishing.
+          </div>
+          <div class="highlight-box green">
+            <strong>🌱 Environmental Footprint</strong><br>
+            Large language models, quantum computing facilities, and particle accelerators consume enormous energy. Sustainable laboratory design must consider energy use and materials sourcing.
+          </div>
+        </div>
+      </div>
+      <div class="highlight-box" style="background:rgba(239,68,68,0.07);border-left-color:#ef4444;">
+        ⚠️ <strong>Germline Gene Editing:</strong> Editing human embryos raises profound ethical questions about consent, genetic determinism, and equity — addressed by international moratoriums and ongoing debate.
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 33 – REFLECTION ACTIVITY
+  // ─────────────────────────────────────────────────
+  {
+    id: 33, section: 'Summary',
+    title: 'Reflection Activity — Think, Pair, Share',
+    tag: 'Activity',
+    notes: 'Give students 2 minutes to think individually, 2 minutes to discuss with a partner, then share with the class. Each question card can be used as a group discussion starter or exit ticket.',
+    content: `
+      <div class="slide-tag">Activity — Think, Pair, Share</div>
+      <h2 class="slide-title">Reflection Questions</h2>
+      <div class="slide-divider"></div>
+      <p style="font-size:0.85rem;color:var(--text-dim);margin-bottom:14px;">💬 Click a card to highlight it. Use for think-pair-share, group discussion, or exit tickets.</p>
+      <div class="reflect-grid" id="reflect-cards">
+        <div class="reflect-card" onclick="this.style.borderColor='var(--accent-green)'">
+          <div class="reflect-q">Which laboratory innovation discussed today do you think will have the greatest positive impact on humanity in the next 20 years? Why?</div>
+          <div class="reflect-hint">Consider: medicine, environment, energy, or education</div>
+        </div>
+        <div class="reflect-card" onclick="this.style.borderColor='var(--accent-purple)'">
+          <div class="reflect-q">How does the integration of AI in laboratories change what it means to "do science"? Is a discovery made by AI still a scientific discovery?</div>
+          <div class="reflect-hint">Think about creativity, intuition, and the scientific method</div>
+        </div>
+        <div class="reflect-card" onclick="this.style.borderColor='var(--accent-amber)'">
+          <div class="reflect-q">If you had access to a fully equipped smart laboratory for one week, what scientific question would you try to answer and what technology would you use?</div>
+          <div class="reflect-hint">Personal application of concepts learned today</div>
+        </div>
+        <div class="reflect-card" onclick="this.style.borderColor='var(--accent-blue)'">
+          <div class="reflect-q">Who should have access to advanced gene editing therapies and quantum computing resources — and how should global equity in science be addressed?</div>
+          <div class="reflect-hint">Ethics, policy, and social justice in science</div>
+        </div>
+        <div class="reflect-card" onclick="this.style.borderColor='var(--accent-green)'">
+          <div class="reflect-q">How might innovations in Earth Science laboratories help your local community prepare for or adapt to climate change impacts?</div>
+          <div class="reflect-hint">Connect global science to local context</div>
+        </div>
+        <div class="reflect-card" onclick="this.style.borderColor='var(--accent-purple)'">
+          <div class="reflect-q">If laboratory innovations could solve one global problem completely, which should it be — disease, hunger, climate change, or energy scarcity? Defend your choice.</div>
+          <div class="reflect-hint">Prioritization, values, and systems thinking</div>
+        </div>
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 34 – CONCLUSION
+  // ─────────────────────────────────────────────────
+  {
+    id: 34, section: 'Summary',
+    title: 'Conclusion',
+    tag: 'Conclusion',
+    notes: 'End with inspiration. Remind students that many of the scientists behind these discoveries started exactly where they are now — curious, observant, and eager to understand the world.',
+    content: `
+      <div class="slide-tag">Conclusion</div>
+      <h2 class="slide-title">The Future Belongs to the Curious</h2>
+      <div class="slide-divider"></div>
+      <div class="two-col">
+        <div>
+          <ul class="bullet-list">
+            <li>Science laboratories are no longer just physical rooms — they are <strong>intelligent, connected, global ecosystems</strong> of discovery</li>
+            <li>AI, robotics, quantum computing, and precision sensing are not replacing scientists — they are <strong>empowering them</strong> to ask bigger questions</li>
+            <li>The four great disciplines — Biology, Chemistry, Physics, and Earth Science — are <strong>converging</strong> through shared technologies and common data platforms</li>
+            <li>The most important laboratory innovation is still <strong>human curiosity</strong> — technology only amplifies what scientists imagine</li>
+            <li>STEM education today prepares students to work alongside AI, operate quantum systems, and solve problems that don't yet exist</li>
+          </ul>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="highlight-box green">
+            🌟 <em>"The important thing is to not stop questioning. Curiosity has its own reason for existing."</em><br>
+            <span style="font-size:0.75rem;color:var(--text-dim);">— Albert Einstein</span>
+          </div>
+          <div class="highlight-box purple">
+            🔬 From cell-free biomanufacturing to quantum fusion reactors — the next chapter of science is being written <strong>right now</strong>.
+          </div>
+          <div class="highlight-box amber">
+            🎓 Every student in this room has the potential to contribute to the next great scientific breakthrough.
+          </div>
+        </div>
+      </div>`
+  },
+  // ─────────────────────────────────────────────────
+  // SLIDE 35 – REFERENCES
+  // ─────────────────────────────────────────────────
+  {
+    id: 35, section: 'References',
+    title: 'Online References',
+    tag: 'APA 7th Edition',
+    notes: 'All references are formatted in APA 7th edition. Encourage students to visit these primary sources for deeper reading. These represent a mix of scientific institutions, research publishers, and technology organizations.',
+    content: `
+      <div class="slide-tag">APA 7th Edition References</div>
+      <h2 class="slide-title">Online References</h2>
+      <div class="slide-divider"></div>
+      <ul class="ref-list">
+        <li data-n="1">CAS Insights. (2026). <em>Scientific breakthroughs 2026: Emerging trends to watch.</em> American Chemical Society. <a href="https://www.cas.org/resources/cas-insights/scientific-breakthroughs-2026-emerging-trends-watch" target="_blank">https://www.cas.org/resources/cas-insights/scientific-breakthroughs-2026-emerging-trends-watch</a></li>
+        <li data-n="2">ScienceDaily. (2025–2026). <em>Latest science news and research.</em> <a href="https://www.sciencedaily.com" target="_blank">https://www.sciencedaily.com</a></li>
+        <li data-n="3">Nature Publishing Group. (2025–2026). <em>Nature: International journal of science.</em> <a href="https://www.nature.com" target="_blank">https://www.nature.com</a></li>
+        <li data-n="4">CERN. (2024). <em>The Large Hadron Collider and particle physics research.</em> European Organization for Nuclear Research. <a href="https://home.cern" target="_blank">https://home.cern</a></li>
+        <li data-n="5">IBM Research. (2025). <em>IBM Quantum: Advancing quantum computing.</em> International Business Machines. <a href="https://www.ibm.com/quantum" target="_blank">https://www.ibm.com/quantum</a></li>
+        <li data-n="6">NASA. (2025–2026). <em>Earth science missions and climate monitoring.</em> National Aeronautics and Space Administration. <a href="https://www.nasa.gov" target="_blank">https://www.nasa.gov</a></li>
+        <li data-n="7">Jumper, J., et al. (2021). Highly accurate protein structure prediction with AlphaFold. <em>Nature, 596</em>, 583–589. <a href="https://www.nature.com/articles/s41586-021-03819-2" target="_blank">https://doi.org/10.1038/s41586-021-03819-2</a></li>
+        <li data-n="8">Robicheck, A., et al. (2023). Autonomous chemical research with large language models. <em>Nature, 624</em>, 570–578. <a href="https://www.nature.com" target="_blank">https://doi.org/10.1038/s41586-023-06792-0</a></li>
+        <li data-n="9">Zhu, W., et al. (2023). Scaling deep learning for materials discovery. <em>Nature, 624</em>, 80–85. <a href="https://www.nature.com" target="_blank">https://doi.org/10.1038/s41586-023-06735-9</a></li>
+        <li data-n="10">National Ignition Facility. (2022). <em>NIF achieves fusion ignition.</em> Lawrence Livermore National Laboratory. <a href="https://lasers.llnl.gov" target="_blank">https://lasers.llnl.gov</a></li>
+      </ul>`
+  }
+];
+
+// =====================================================
+// END TEACHER EDITABLE CONTENT AREA
+// =====================================================
+
+// ─────────────────────────────────────────────────
+// PARTICLE SYSTEM
+// ─────────────────────────────────────────────────
+(function initParticles() {
+  const canvas = document.getElementById('particle-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  const N = 70;
+
+  function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  resize();
+  window.addEventListener('resize', resize);
+
+  for (let i = 0; i < N; i++) {
+    particles.push({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      r: Math.random() * 1.5 + 0.4,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: (Math.random() - 0.5) * 0.3,
+      alpha: Math.random() * 0.5 + 0.1,
+      hue: Math.random() > 0.5 ? '0,212,255' : '0,255,157',
+    });
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0) p.x = canvas.width;
+      if (p.x > canvas.width) p.x = 0;
+      if (p.y < 0) p.y = canvas.height;
+      if (p.y > canvas.height) p.y = 0;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${p.hue},${p.alpha})`;
+      ctx.fill();
+    });
+    // Connections
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 100) {
+          ctx.strokeStyle = `rgba(0,212,255,${0.04 * (1 - dist / 100)})`;
+          ctx.lineWidth = 0.5;
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ─────────────────────────────────────────────────
+// BUILD SLIDES
+// ─────────────────────────────────────────────────
+const stage = document.getElementById('stage');
+let currentSlide = parseInt(localStorage.getItem('sci_slide') || '0', 10);
+if (currentSlide >= slides.length) currentSlide = 0;
+
+slides.forEach((s, idx) => {
+  const el = document.createElement('div');
+  el.className = 'slide' + (idx === currentSlide ? ' active' : '');
+  el.id = 'slide-' + idx;
+  el.innerHTML = s.content;
+  stage.appendChild(el);
+});
+
+// ─────────────────────────────────────────────────
+// BUILD SIDEBAR
+// ─────────────────────────────────────────────────
+const slideList = document.getElementById('slide-list');
+let currentSection = '';
+
+slides.forEach((s, idx) => {
+  if (s.section !== currentSection) {
+    currentSection = s.section;
+    const label = document.createElement('div');
+    label.className = 'slide-section-label';
+    label.textContent = s.section;
+    slideList.appendChild(label);
+  }
+  const item = document.createElement('div');
+  item.className = 'slide-thumb' + (idx === currentSlide ? ' active' : '');
+  item.id = 'thumb-' + idx;
+  item.innerHTML = `<span class="slide-num">${s.id}</span><span>${s.title}</span>`;
+  item.addEventListener('click', () => goTo(idx));
+  slideList.appendChild(item);
+});
+
+// ─────────────────────────────────────────────────
+// SEARCH
+// ─────────────────────────────────────────────────
+document.getElementById('sidebar-search').addEventListener('input', function() {
+  const q = this.value.toLowerCase();
+  document.querySelectorAll('.slide-thumb').forEach((el, idx) => {
+    const match = slides[idx].title.toLowerCase().includes(q) || slides[idx].section.toLowerCase().includes(q);
+    el.style.display = match ? 'flex' : 'none';
+  });
+  document.querySelectorAll('.slide-section-label').forEach(el => {
+    el.style.display = q ? 'none' : '';
+  });
+});
+
+// ─────────────────────────────────────────────────
+// NAVIGATION
+// ─────────────────────────────────────────────────
+function goTo(idx) {
+  if (idx < 0 || idx >= slides.length) return;
+  const prev = document.getElementById('slide-' + currentSlide);
+  const next = document.getElementById('slide-' + idx);
+  const prevThumb = document.getElementById('thumb-' + currentSlide);
+  const nextThumb = document.getElementById('thumb-' + idx);
+
+  if (idx > currentSlide) {
+    prev.classList.add('exit-left');
+  } else {
+    prev.style.transform = 'translateX(60px)';
+    prev.style.opacity = '0';
+  }
+  prev.classList.remove('active');
+  if (prevThumb) prevThumb.classList.remove('active');
+
+  setTimeout(() => {
+    prev.classList.remove('exit-left');
+    prev.style.transform = '';
+    prev.style.opacity = '';
+  }, 600);
+
+  next.classList.add('active');
+  if (nextThumb) {
+    nextThumb.classList.add('active');
+    nextThumb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  currentSlide = idx;
+  localStorage.setItem('sci_slide', idx);
+  updateUI();
+}
+
+function updateUI() {
+  const total = slides.length;
+  document.getElementById('slide-counter').textContent = `${currentSlide + 1} / ${total}`;
+  document.getElementById('progress-bar').style.width = `${((currentSlide + 1) / total) * 100}%`;
+  document.getElementById('btn-prev').disabled = currentSlide === 0;
+  document.getElementById('btn-next').disabled = currentSlide === total - 1;
+  document.getElementById('btn-first').disabled = currentSlide === 0;
+  document.getElementById('btn-last').disabled = currentSlide === total - 1;
+  // Notes
+  const notesEl = document.getElementById('notes-content');
+  notesEl.textContent = slides[currentSlide].notes || 'No speaker notes for this slide.';
+}
+
+document.getElementById('btn-prev').addEventListener('click', () => goTo(currentSlide - 1));
+document.getElementById('btn-next').addEventListener('click', () => goTo(currentSlide + 1));
+document.getElementById('btn-first').addEventListener('click', () => goTo(0));
+document.getElementById('btn-last').addEventListener('click', () => goTo(slides.length - 1));
+
+// Keyboard
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); goTo(currentSlide + 1); }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); goTo(currentSlide - 1); }
+  if (e.key === 'Home') goTo(0);
+  if (e.key === 'End') goTo(slides.length - 1);
+  if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+});
+
+// Touch swipe
+let touchStartX = 0;
+stage.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, { passive: true });
+stage.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  if (Math.abs(dx) > 50) { dx < 0 ? goTo(currentSlide + 1) : goTo(currentSlide - 1); }
+});
+
+// ─────────────────────────────────────────────────
+// SIDEBAR TOGGLE
+// ─────────────────────────────────────────────────
+const sidebar = document.getElementById('sidebar');
+document.getElementById('btn-sidebar').addEventListener('click', () => {
+  sidebar.classList.toggle('collapsed');
+});
+
+// ─────────────────────────────────────────────────
+// NOTES TOGGLE
+// ─────────────────────────────────────────────────
+const notesPanel = document.getElementById('notes-panel');
+document.getElementById('btn-notes').addEventListener('click', () => {
+  notesPanel.classList.toggle('open');
+});
+
+// ─────────────────────────────────────────────────
+// DARK / LIGHT THEME TOGGLE
+// ─────────────────────────────────────────────────
+let lightMode = false;
+document.getElementById('btn-dark').addEventListener('click', () => {
+  lightMode = !lightMode;
+  if (lightMode) {
+    document.documentElement.style.setProperty('--bg-deep', '#f0f4f8');
+    document.documentElement.style.setProperty('--bg-panel', '#dde8f0');
+    document.documentElement.style.setProperty('--text-primary', '#0d1f2d');
+    document.documentElement.style.setProperty('--text-dim', '#4a6b82');
+    document.documentElement.style.setProperty('--bg-glass', 'rgba(200,220,240,0.65)');
+    document.getElementById('btn-dark').textContent = '◑ Dark';
+  } else {
+    document.documentElement.style.setProperty('--bg-deep', '#020b18');
+    document.documentElement.style.setProperty('--bg-panel', '#061525');
+    document.documentElement.style.setProperty('--text-primary', '#e2f0ff');
+    document.documentElement.style.setProperty('--text-dim', '#7ea8c9');
+    document.documentElement.style.setProperty('--bg-glass', 'rgba(6,30,60,0.55)');
+    document.getElementById('btn-dark').textContent = '◑ Theme';
+  }
+});
+
+// ─────────────────────────────────────────────────
+// FULLSCREEN
+// ─────────────────────────────────────────────────
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else {
+    document.exitFullscreen();
+  }
+}
+document.getElementById('btn-fs').addEventListener('click', toggleFullscreen);
+
+// ─────────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────────
+updateUI();
+</script>
+</body>
+</html>
